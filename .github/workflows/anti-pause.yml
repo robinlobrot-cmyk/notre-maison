@@ -1,11 +1,11 @@
 # Empêche Supabase de mettre le projet en pause (inactivité > 7 jours).
-# Tous les 3 jours, GitHub envoie une petite requête de lecture à Supabase.
+# Tous les 3 jours, GitHub envoie une petite requête à Supabase.
 name: Anti-pause Supabase
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'   # tous les 3 jours vers 7h (heure de Paris)
-  workflow_dispatch:          # permet aussi de le lancer à la main
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
 
 jobs:
   ping:
@@ -13,12 +13,10 @@ jobs:
     steps:
       - name: Notre Maison
         run: |
-          curl -fsS --retry 3 \
+          CODE=$(curl -sS -o reponse.txt -w "%{http_code}" --retry 3 \
             -H "apikey: sb_publishable_LIpwweMtlUV1TEQpy6PIbA_uc-YImbh" \
-            "https://ucfpbjkmniiyidmnihfq.supabase.co/rest/v1/foyers?select=id&limit=1"
-      # Pour le CRM, décommentez et remplacez par l'URL et la clé de CE projet Supabase :
-      # - name: CRM
-      #   run: |
-      #     curl -fsS --retry 3 \
-      #       -H "apikey: VOTRE_CLE_CRM" \
-      #       "https://VOTRE-PROJET-CRM.supabase.co/rest/v1/NOM_D_UNE_TABLE?select=*&limit=1"
+            "https://ucfpbjkmniiyidmnihfq.supabase.co/rest/v1/foyers?select=id&limit=1")
+          echo "Code de réponse Supabase : $CODE"
+          cat reponse.txt; echo
+          # 2xx/4xx = Supabase a répondu (le projet est réveillé). 5xx ou 000 = problème.
+          if [ "$CODE" -ge 500 ] || [ "$CODE" -eq 0 ]; then exit 1; fi
